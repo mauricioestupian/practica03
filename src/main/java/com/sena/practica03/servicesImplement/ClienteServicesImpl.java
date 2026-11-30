@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sena.practica03.dtos.ClienteDto;
 import com.sena.practica03.dtos.ClienteDtoResponse;
+import com.sena.practica03.exceptions.CustomExceptions;
+import com.sena.practica03.exceptions.RecursoDuplicadoException;
+import com.sena.practica03.exceptions.RecursoNoEncontradoException;
 import com.sena.practica03.mappers.ClienteMapper;
 import com.sena.practica03.models.Ciudad;
 import com.sena.practica03.models.auth.Rol;
@@ -71,7 +74,8 @@ public class ClienteServicesImpl implements ClienteServices {
                         throw new IllegalArgumentException("El documento ya se encuentra registrado");
                 }
 
-                // 4. validar ciudad, si no existe, lanzar excepción
+                // 4. validar ciudad, si no existe, lanzar excepción predefinida de Jakarta
+                // Persistence
                 Ciudad ciudad = ciudadRepository.findById(clienteDto.getCiudad())
                                 .orElseThrow(() -> new EntityNotFoundException(
                                                 "Ciudad no encontrada"));
@@ -98,13 +102,12 @@ public class ClienteServicesImpl implements ClienteServices {
                 // Validar que el nombre de usuario no exista en la base de datos antes de crear
                 // la cuenta de autenticación. Esto evita duplicados y asegura que cada cliente
                 // tenga un nombre de usuario único para iniciar sesión.
+
                 if (usuarioAuthRepository.existsByUser(clienteDto.getUser())) {
 
-                        /*
-                         * El IllegalArgumentException es quien activa el segundo metodo de
-                         * GlobalExceptionHandler
-                         */
-                        throw new IllegalArgumentException(
+                        // Si el nombre de usuario ya existe, se lanza una excepción personalizada
+                        // Excepción personalizada independiente:
+                        throw new RecursoDuplicadoException(
                                         "El nombre de usuario ya está registrado");
                 }
                 UsuarioAuth auth = UsuarioAuth.builder()
@@ -172,9 +175,26 @@ public class ClienteServicesImpl implements ClienteServices {
         public ClienteDtoResponse buscarPorDocumento(
                         Byte tipoDocId, String numDoc) {
 
+                // Validar los parámetros de búsqueda
+                if (tipoDocId == null || tipoDocId <= 0) {
+
+                        throw new CustomExceptions.SolicitudInvalidaException(
+                                        "El tipo de documento debe ser válido");
+                }
+
+                if (numDoc == null || numDoc.isBlank()) {
+
+                        // Lanzar una excepción personalizada anidada para indicar que el número de
+                        // documento es obligatorio
+                        throw new CustomExceptions.SolicitudInvalidaException(
+                                        "Debe proporcionar un número de documento");
+                }
+
+                // Consultar el cliente
                 Cliente cliente = clienteRepository
-                                .findByTipoDocIdAndNumDoc(numDoc, tipoDocId)
-                                .orElseThrow(() -> new EntityNotFoundException(
+                                .findByTipoDocIdAndNumDoc(numDoc,
+                                                tipoDocId)
+                                .orElseThrow(() -> new RecursoNoEncontradoException(
                                                 "Cliente no encontrado con el documento indicado"));
 
                 return clienteMapper.toDto(cliente);

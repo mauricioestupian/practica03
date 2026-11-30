@@ -7,11 +7,18 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.sena.practica03.exceptions.CustomExceptions.ReglaNegocioException;
+import com.sena.practica03.exceptions.CustomExceptions.SolicitudInvalidaException;
+
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+        // ==================================================
+        // 1. EXCEPCIONES PREDEFINIDAS
+        // ==================================================
 
         // 1. Recursos no encontrados
         /*
@@ -33,6 +40,7 @@ public class GlobalExceptionHandler {
                                 HttpStatus.NOT_FOUND,
                                 ex.getMessage(),
                                 request);
+
         }
 
         // 2. Argumentos inválidos
@@ -55,6 +63,66 @@ public class GlobalExceptionHandler {
                                 ex.getMessage(),
                                 request);
         }
+
+        // ==================================================
+        // 2. EXCEPCIONES PERSONALIZADAS INDEPENDIENTES
+        // ==================================================
+
+        // Recurso no encontrado
+        @ExceptionHandler(RecursoNoEncontradoException.class)
+        public ResponseEntity<ApiErrorResponse> manejarRecursoNoEncontrado(
+                        RecursoNoEncontradoException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.NOT_FOUND,
+                                ex.getMessage(),
+                                request);
+        }
+
+        // Recurso duplicado
+        @ExceptionHandler(RecursoDuplicadoException.class)
+        public ResponseEntity<ApiErrorResponse> manejarRecursoDuplicado(
+                        RecursoDuplicadoException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.CONFLICT,
+                                ex.getMessage(),
+                                request);
+        }
+
+        // ==================================================
+        // 3. EXCEPCIONES PERSONALIZADAS ANIDADAS
+        // ==================================================
+
+        // Incumplimiento de una regla de negocio
+        @ExceptionHandler(ReglaNegocioException.class)
+        public ResponseEntity<ApiErrorResponse> manejarReglaNegocio(
+                        ReglaNegocioException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.UNPROCESSABLE_CONTENT,
+                                ex.getMessage(),
+                                request);
+        }
+
+        // Solicitud inválida
+        @ExceptionHandler(SolicitudInvalidaException.class)
+        public ResponseEntity<ApiErrorResponse> manejarSolicitudInvalida(
+                        SolicitudInvalidaException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.BAD_REQUEST,
+                                ex.getMessage(),
+                                request);
+        }
+
+        // ==================================================
+        // 4. MÉTODO REUTILIZABLE PARA CONSTRUIR RESPUESTAS
+        // ==================================================
 
         // Método reutilizable para construir respuestas
         /* es usado por los métodos de manejo de excepciones */
