@@ -25,8 +25,8 @@ public class ClienteMapperImpl implements ClienteMapper {
                 .apell(cliente.getApe())
                 .direc(cliente.getDir())
                 .tele(cliente.getTel())
-                // Nombre del tipo de documento
-                .tipoDoc(cliente.getTipoDoc().getNombre())
+                // Nombre del tipo de documento nomTipoDoc
+                .nomTipoDoc(cliente.getTipoDoc().getNombre())
                 .numDoc(cliente.getNumDoc())
                 // Ubicación
                 .ciudad(cliente.getCiudad().getNombre())

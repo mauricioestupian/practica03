@@ -1,0 +1,141 @@
+OpenAPI -	Especificación estándar para describir una API REST.
+Swagger -	Conjunto de herramientas que permiten trabajar con la especificación OpenAPI.
+Swagger UI -	Interfaz gráfica para visualizar, comprender y probar los endpoints de una API.
+Springdoc OpenAPI -	Librería que permite generar automáticamente la documentación OpenAPI a partir de una aplicación Spring Boot.
+
+Swagger permitirá consultar los endpoints, identificar los métodos HTTP, conocer los parámetros requeridos, visualizar los DTO, ejecutar solicitudes y consultar las respuestas del servidor.
+
+===============================================================
+
+Instalación de Springdoc OpenAPI
+Incorporar la dependencia y verificar su funcionamiento.
+
+Agregamos dentro de <dependencies> en nuestro archivo pom.xml:
+
+<!-- Documentación de API REST con Swagger y OpenAPI -->
+<dependency>
+    <groupId>org.springdoc</groupId>
+    <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+    <version>3.2.1</version>
+</dependency>
+
+Nota: verificar compatibilidad de versiones
+
+Esta dependencia incorpora los componentes necesarios para generar la documentación y habilitar Swagger U. No es necesario instalar Swagger como una aplicación independiente.
+
+Posteriormente, actualizar las dependencias de Maven y reiniciar proyecto.
+
+Desde la terminal de Windows ejecutar: mvn clean install
+
+al final == [INFO] BUILD SUCCESS
+
+=====================================================================
+
+Verificar el funcionamiento de Swagger
+
+Una vez iniciada la aplicación Spring Boot, es posible acceder a las siguientes direcciones, suponiendo que se esta utilizando el puerto 8080.
+
+Recurso	Dirección
+Swagger UI	localhost:8080/swagger-ui.html
+OpenAPI JSON	localhost:8080/v3/api-docs
+OpenAPI YAML	localhost:8080/v3/api-docs.yaml
+
+Sin realizar modificaciones adicionales en controladores, Springdoc debería detectar las operaciones expuestas a través de anotaciones como:
+@RestController
+@RequestMapping
+@GetMapping
+@PostMapping
+@PutMapping
+@DeleteMapping
+
+También reconocerá los DTO utilizados como parámetros de entrada y objetos de respuesta.
+
+==========================================================================
+
+¿Qué sucede si obtenemos un error 403 o 401?
+Si el proyecto ya incorpora Spring Security, es posible que las rutas de Swagger se encuentren protegidas.
+
+En la configuración de seguridad debemos agregar estas rutas al bloque requestMatchers() que utiliza permitAll():
+
+.requestMatchers(
+        "/swagger-ui.html",
+        "/swagger-ui/**",
+        "/v3/api-docs/**",
+        "/v3/api-docs.yaml"
+)
+.permitAll()
+
+Esto permite acceder a la documentación, pero no elimina las restricciones de seguridad de los endpoints documentados.
+
+=============================================================================
+
+Configuración general de Swagger
+* Actualizar la estructura del proyecto
+
+Crear un paquete denominado config, donde tendremos las configuraciones generales de la aplicación.
+
+com.sena.practica03
+    controller
+    dtos
+    exceptions
+    mappers
+    models
+    respositoryes
+    Security
+    services
+    servicesImplement
+    config (Nuevo)
+        OpenApiConfig.java
+
+Para la primera implementación utilizaremos las anotaciones @OpenAPIDefinition y @Info, porque permiten comprender fácilmente la configuración declarativa.
+
+_____________________________________________________________________
+package com.sena.practica03.config;
+
+import org.springframework.context.annotation.Configuration;
+
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.info.Contact;
+
+@Configuration
+@OpenAPIDefinition(
+    info = @Info(
+        title = "API REST - Sistema de Gestión Veterinaria",
+        description = "API REST para la gestión de clientes, "
+                + "trabajadores y usuarios del sistema veterinario.",
+        version = "1.0.0",
+        contact = @Contact(
+            name = "Equipo de Desarrollo ADSO"
+        )
+    )
+)
+public class OpenApiConfig {
+
+}
+__________________________________________________________________________
+
+Anotación	            Responsabilidad
+@Configuration	        Identifica una clase de configuración de Spring.
+@OpenAPIDefinition	    Define la información general de la documentación.
+@Info	                Establece los metadatos de nuestra API.
+@Contact	            Identifica al responsable o equipo de desarrollo.
+
+Dentro de @Info también se encuentran los siguientes atributos:
+Atributo	            Descripción
+title	                Nombre de la API REST.
+description	            Finalidad y alcance de la API.
+version	                Versión de nuestra API, no de Spring Boot.
+contact	                Información del equipo responsable.
+license	                Información de licenciamiento, cuando corresponda.
+
+===========================================================================
+
+Anotaciones que vamos a implementar
+Anotación	    Finalidad	                                                Ubicación
+@Tag	        Identificar y agrupar las operaciones de un controlador.	Clase
+@Operation	    Describir la finalidad de un endpoint.	                    Método
+@ApiResponse	Documentar una posible respuesta HTTP.	                    Método
+@ApiResponses	Agrupar las posibles respuestas HTTP.	                    Método
+@Content	    Especificar el contenido de una respuesta.	                Dentro de @ApiResponse
+@Schema	        Identificar la estructura del objeto de respuesta.	        Dentro de @Content

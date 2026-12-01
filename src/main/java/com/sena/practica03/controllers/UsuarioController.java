@@ -49,7 +49,7 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioServices.buscarPorId(id));
     }
 
-    // consulta por post
+    // consulta por body, para no exponer el ID en la URL, se puede usar un POST
     @PostMapping("/buscar")
     public ResponseEntity<UsuarioDtoResponse> consutaIdpost(@RequestBody UsuarioDto dto) {
         UsuarioDtoResponse encontrado = usuarioServices.buscarPorId(dto.getId());
@@ -57,7 +57,8 @@ public class UsuarioController {
         return ResponseEntity.ok(encontrado);
     }
 
-    // Consulta usuario por numero de documento
+    // Consulta usuario por numero de documento por Body, para no exponer el ID en
+    // la URL
     @GetMapping("/buscaid")
     public ResponseEntity<UsuarioDtoResponse> consutaNumDoc(@RequestBody UsuarioDto dto) {
         UsuarioDtoResponse encontrado = usuarioServices.buscarPorNumDoc(dto.getNumDoc());

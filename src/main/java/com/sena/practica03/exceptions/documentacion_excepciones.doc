@@ -1,0 +1,54 @@
+¿Qué es Exception Handling?
+El manejo de excepciones permite controlar los errores que se producen durante la ejecución de una aplicación y proporcionar respuestas adecuadas al consumidor de nuestra API REST.
+
+Plan de implementación progresiva
+
+Para que los aprendices puedan comprender cada concepto antes de continuar, se proponge desarrollar esta temática en las siguientes etapas.
+
+Etapa 1. Manejo global básico
+Implementación sencilla con 
+EntityNotFoundException e IllegalArgumentException.
+
+Etapa 2. Excepciones personalizadas
+RecursoDuplicadoException y reglas de negocio. HTTP 409.
+
+Etapa 3. Validaciones de DTO
+MethodArgumentNotValidException y errores generados por @Valid.
+
+Etapa 4. Excepciones de persistencia
+Restricciones de integridad, claves foráneas y errores inesperados.
+
+Etapa 5. Spring Security
+Errores de autenticación y autorización. HTTP 401 y 403.
+
+=================================================================================
+Estructura completa paqiete exceptions
+
+exceptions/
+├── ApiErrorResponse.java
+├── GlobalExceptionHandler.java
+├── RecursoNoEncontradoException.java
+├── RecursoDuplicadoException.java
+└── CustomExceptions.java
+    ├── ReglaNegocioException
+    └── SolicitudInvalidaException
+
+Todos nuestros servicios podrán utilizar el mismo mecanismo de manejo de excepciones, sin necesidad de inyectar GlobalExceptionHandler ni llamarlo directamente.
+
+Nota: excepción no reemplaza las validaciones de Jakarta Validation que tenemos en nuestros DTO mediante @NotBlank, @NotNull, @Size, entre otras. Si estas validaciones ya se manejan desde DTO no es necesario valindar nuevamnete
+
+===================================================================================
+
+Teniendo en cuenta las excepciones que construimos anteriormente, debemos establecer qué respuestas puede generar cada operación.
+Código HTTP     Descripción	                        Excepción asociada
+200	            Operación exitosa	                No aplica
+201	            Recurso creado	                    No aplica
+204	            Recurso eliminado sin contenido	    No aplica
+400	            Solicitud incorrecta	            IllegalArgumentException
+400	            Solicitud inválida	                SolicitudInvalidaException
+404	            Entidad no encontrada	            EntityNotFoundException
+404	            Recurso no encontrado	            RecursoNoEncontradoException
+409	            Recurso duplicado	                RecursoDuplicadoException
+422	            Incumplimiento de regla de negocio	ReglaNegocioException
+422	            Múltiples errores de validación	    ValidacionMultipleException
+500	            Error interno del servidor	        Errores internos no controlados

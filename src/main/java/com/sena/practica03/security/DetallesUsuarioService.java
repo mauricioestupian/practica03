@@ -34,12 +34,11 @@ public class DetallesUsuarioService implements UserDetailsService {
         return User.builder()
                 .username(usuario.getUser()) // Establece el nombre de usuario
                 .password(usuario.getPass()) // Establece la contraseña (debería estar codificada)
-                .authorities(
-                        usuario.getUsuario().getRoles().stream().map(role -> role.getNombre()).toArray(String[]::new)) // Establece
-                                                                                                                       // los
-                                                                                                                       // roles
-                                                                                                                       // del
-                                                                                                                       // usuario
+
+                // los
+                // roles
+                // del
+                // usuario
                 // Puedes asignar roles según
                 // tu lógica
                 .build();

@@ -90,6 +90,13 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
+		<!-- Documentación de API REST con Swagger y OpenAPI -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+		</dependency>
+
 	</dependencies>
 
 	<build>
@@ -136,3 +143,17 @@
 		</plugins>
 	</build>
 </project>
+
+<!--
+Comandos Maven para compilar y ejecutar la aplicación:
+
+
+Comando					Responsabilidad
+mvn clean				Elimina el directorio target.
+mvn compile				Genera y compila el código fuente.
+mvn clean compile		Elimina los archivos anteriores y recompila desde cero.
+mvn clean package		Limpia, compila, ejecuta pruebas y empaqueta.
+mvn clean install		Construye e instala el artefacto en el repositorio local de Maven.
+mvn spring-boot:run		Ejecuta la aplicación Spring Boot.
+
+-->

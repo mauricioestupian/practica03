@@ -1,7 +1,9 @@
 package com.sena.practica03.servicesImplement;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -9,8 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sena.practica03.dtos.ClienteDto;
 import com.sena.practica03.dtos.ClienteDtoResponse;
+//Imports correspondientes a exceptions
 import com.sena.practica03.exceptions.CustomExceptions;
-import com.sena.practica03.exceptions.RecursoDuplicadoException;
+import com.sena.practica03.exceptions.CustomExceptions.ValidacionMultipleException;
 import com.sena.practica03.exceptions.RecursoNoEncontradoException;
 import com.sena.practica03.mappers.ClienteMapper;
 import com.sena.practica03.models.Ciudad;
@@ -58,27 +61,82 @@ public class ClienteServicesImpl implements ClienteServices {
         @Transactional
         public ClienteDtoResponse guardar(ClienteDto clienteDto) {
 
+                // 1. COLECCIÓN DE ERRORES, para almacenar errores encontrados
+                Map<String, String> errores = new LinkedHashMap<>();
+
+                // Variables globales para entidades consultadas
+
+                TiposCliente tipo = null;
+                TipoDocumento tipoDocumento = null;
+                Ciudad ciudad = null;
+
                 // 1. buscar id de tipocliente en base de datos
-                TiposCliente tipo = ticlirepo.findById(clienteDto.getTipCli())
-                                .orElseThrow(() -> new EntityNotFoundException("tipo Cliente no encontrado"));
+                // exception personalizada independiente:
+                // uso try permite ejecutar instrucciones que pueden generar excepciones.
+                try {
+                        tipo = ticlirepo.findById(clienteDto.getTipCli())
+                                        .orElseThrow(() -> new RecursoNoEncontradoException(
+                                                        "Tipo de cliente no encontrado"));
 
-                // 2. Validar que el tipo de documento exista
-                TipoDocumento tipoDocumento = tipoDocumentoRepository
-                                .findById(clienteDto.getTipoDoc())
-                                .orElseThrow(() -> new EntityNotFoundException(
-                                                "Tipo de documento no encontrado"));
+                }
+                // catch: capturar una excepción específica.
+                // ex
+                catch (RecursoNoEncontradoException ex) {
 
-                // 3. Validar que el documento no esté registrado
-                if (usuarioRespository.existsByTipoDocAndNumDoc(
-                                tipoDocumento, clienteDto.getNumDoc())) {
-                        throw new IllegalArgumentException("El documento ya se encuentra registrado");
+                        errores.put("tipCli", ex.getMessage());
                 }
 
-                // 4. validar ciudad, si no existe, lanzar excepción predefinida de Jakarta
-                // Persistence
-                Ciudad ciudad = ciudadRepository.findById(clienteDto.getCiudad())
-                                .orElseThrow(() -> new EntityNotFoundException(
-                                                "Ciudad no encontrada"));
+                // 2. Validar que el tipo de documento exista
+                // exception personalizada independiente:
+                try {
+
+                        tipoDocumento = tipoDocumentoRepository
+                                        .findById(clienteDto.getTipoDoc())
+                                        .orElseThrow(() -> new RecursoNoEncontradoException(
+                                                        "Tipo de documento no encontrado"));
+
+                } catch (RecursoNoEncontradoException ex) {
+
+                        errores.put("tipoDoc", ex.getMessage());
+                }
+
+                // 3. Validar que el documento no esté registrado
+                // exception predefinida de Java: IllegalArgumentException
+                if (tipoDocumento != null) {
+
+                        boolean documentoExiste = usuarioRespository.existsByTipoDocAndNumDoc(
+                                        tipoDocumento, clienteDto.getNumDoc());
+
+                        try {
+
+                                if (documentoExiste) {
+
+                                        throw new IllegalArgumentException(
+                                                        "El documento ya se encuentra registrado");
+                                }
+
+                        } catch (IllegalArgumentException ex) {
+
+                                errores.put("numDoc", ex.getMessage());
+                        }
+                }
+
+                // 4. validar ciudad, si no existe,
+                // lanzar excepción predefinida de Jakarta Persistence
+                // La consulta se realiza fuera del try-catch para no
+                // confundir fallos de persistencia con errores de validación.
+                var ciudadConsultada = ciudadRepository.findById(clienteDto.getCiudad());
+
+                try {
+
+                        ciudad = ciudadConsultada.orElseThrow(
+                                        () -> new EntityNotFoundException(
+                                                        "Ciudad no encontrada"));
+
+                } catch (EntityNotFoundException ex) {
+
+                        errores.put("ciudad", ex.getMessage());
+                }
 
                 // 5. Convierte DTO en Entidad
                 Cliente cliente = clienteMapper.toEntidad(clienteDto);
@@ -95,6 +153,12 @@ public class ClienteServicesImpl implements ClienteServices {
                 // asigna tipo de documento
                 cliente.setTipoDoc(tipoDocumento);
 
+                // verifica si existen excepciones antes de guardar
+                if (!errores.isEmpty()) {
+
+                        throw new ValidacionMultipleException(errores);
+                }
+
                 // 6.guarda cliente en base de datos
                 Cliente clienteGuardado = clienteRepository.save(cliente);
 
@@ -103,11 +167,11 @@ public class ClienteServicesImpl implements ClienteServices {
                 // la cuenta de autenticación. Esto evita duplicados y asegura que cada cliente
                 // tenga un nombre de usuario único para iniciar sesión.
 
-                if (usuarioAuthRepository.existsByUser(clienteDto.getUser())) {
+                if (usuarioAuthRepository.existsByUser(
+                                clienteDto.getUser())) {
 
-                        // Si el nombre de usuario ya existe, se lanza una excepción personalizada
-                        // Excepción personalizada independiente:
-                        throw new RecursoDuplicadoException(
+                        errores.put(
+                                        "user",
                                         "El nombre de usuario ya está registrado");
                 }
                 UsuarioAuth auth = UsuarioAuth.builder()
@@ -124,6 +188,9 @@ public class ClienteServicesImpl implements ClienteServices {
                 Rol rolCliente = rolRepository.findByNombre("ROLE_CLIENTE")
                                 .orElseThrow(() -> new EntityNotFoundException(
                                                 "Rol de cliente no encontrado"));
+
+                // Excepción personalizada anidada
+                // verificar excepciones de cliente apra una sola respuestas
 
                 // 9. Registrar asignación del rol
                 UsuarioAuthRol asignacion = UsuarioAuthRol.builder()
