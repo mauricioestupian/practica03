@@ -163,7 +163,32 @@ Solicitud inválida controlada					400
 Login con credenciales incorrectas				401, cuando implementemos el login
 Acceso sin permisos								403, cuando configuremos la autorización
 
-=======================
+================================================================================================
+
+Paso 3. Implementación de seguridad
+Comenzaremos con tres clases fundamentales. Posteriormente implementaremos la generación del JWT, el filtro y la configuración de Spring Security.
+
+com.sena.practica03/
+│
+├── dtos/
+│   └── auth/
+│       ├── LoginRequestDto.java       ← Revisar
+│       └── LoginResponseDto.java      ← Revisar
+│
+└── security/
+    ├── DetallesUsuarioService.java    ← Implementar
+    ├── JwtService.java
+    ├── JwtFilter.java
+    ├── SecurityConfig.java
+    ├── JwtAuthenticationEntryPoint.java
+    └── JwtAccessDeniedHandler.java
+
+revision y modificar dtos 
+No necesitamos crear un Mapper para estos DTO, porque la respuesta se construirá a partir de diferentes componentes de autenticación y no directamente de una única entidad.
+
+DetallesUsuarioService.java
+Esta será nuestra primera clase del paquete security.
+Su responsabilidad es establecer la comunicación entre nuestro modelo de autenticación y Spring Security.
 
 
 
