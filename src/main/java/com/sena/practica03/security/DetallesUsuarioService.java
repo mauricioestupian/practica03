@@ -21,12 +21,12 @@ public class DetallesUsuarioService implements UserDetailsService {
     // librerias:
     // UserDetails -> org.springframework.security.core.userdetails.UserDetails
     // Este método:
-    // Busca el usuario en BD
-    // Lo adapta a un objeto que Spring entiende
-    // Devuelve un UserDetails
-    public UserDetails loadUserByUsername(String username) { // Es nombre del metodo loadUserByUsername es obligatorio
-                                                             // porque: Es parte del contrato de Spring Security y
-                                                             // Spring lo llama internamente
+    // Busca el usuario en BD Lo adapta a un objeto que Spring entiende
+    // Devuelve un objeto UserDetails
+    // Es nombre del metodo loadUserByUsername es obligatorio
+    // porque: Es parte del contrato de Spring Security y
+    // Spring lo llama internamente
+    public UserDetails loadUserByUsername(String username) {
 
         UsuarioAuth usuario = uar.findByUser(username)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado sp"));
@@ -35,12 +35,7 @@ public class DetallesUsuarioService implements UserDetailsService {
                 .username(usuario.getUser()) // Establece el nombre de usuario
                 .password(usuario.getPass()) // Establece la contraseña (debería estar codificada)
 
-                // los
-                // roles
-                // del
-                // usuario
-                // Puedes asignar roles según
-                // tu lógica
+                // los roles del usuario se Pueden asignar según lógica de negocio
                 .build();
     }
 

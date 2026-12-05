@@ -1,0 +1,109 @@
+Arquitectura sugerida para autenticación 
+com.sena.practica03/
+│
+├── config/
+│   └── OpenApiConfig.java
+│
+├── controllers/
+│   └── AuthController.java
+│
+├── dtos/
+│   └── auth/
+│       ├── LoginRequestDto.java
+│       └── LoginResponseDto.java
+│
+├── exceptions/
+│   ├── ApiErrorResponse.java
+│   ├── GlobalExceptionHandler.java
+│   ├── CustomExceptions.java
+│   ├── RecursoNoEncontradoException.java
+│   └── RecursoDuplicadoException.java
+│
+├── models/
+│   └── auth/
+│       ├── UsuarioAuth.java
+│       ├── UsuarioAuthRol.java
+│       └── Rol.java
+│
+├── respositoryes/
+│   ├── UsuarioAuthRepository.java
+│   ├── UsuarioAuthRolRepository.java
+│   └── RolRepository.java
+│
+├── services/
+│   └── AuthService.java
+│
+├── servicesImplement/
+│   └── AuthServiceImpl.java
+│
+└── security/
+    ├── DetallesUsuarioService.java
+    ├── JwtService.java
+    ├── JwtFilter.java
+    ├── SecurityConfig.java
+    ├── JwtAuthenticationEntryPoint.java
+    └── JwtAccessDeniedHandler.java
+
+================================================================================================
+dependencias necesarias en el pom.xml
+
+<!--dependencias
+		para la seguridad de la aplicación-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
+		<!-- Dependencias para la generación y validación de tokens JWT (JJWT) -->
+		<!-- 1. Interfaz pública (API) para construir y leer tokens -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.12.6</version>
+		</dependency>
+
+		<!-- 2. Implementación interna de firma criptográfica y algoritmos (solo en tiempo de
+		ejecución) -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- 3. Serialización y deserialización JSON de los claims del token usando Jackson -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+
+Nota: verificar compatibilidad de versiones.
+
+===========================================================================================
+
+el orden lógico es construir de adentro hacia afuera para evitar errores de compilación por dependencias faltantes:
+1. Paso 1: Repositorios (respositoryes/) — Acceso a datos para UsuarioAuth, Rol y UsuarioAuthRol.
+2. Paso 2: Excepciones (exceptions/) — Manejo centralizado de errores (401, 403, cuenta bloqueada/deshabilitada, etc.).
+3. Paso 3: Seguridad (security/) — DetallesUsuarioService, JwtService, JwtFilter, manejadores de error y SecurityConfig.
+4. Paso 4: Servicio, Controlador y OpenAPI (services/, controllers/, config/) — Lógica de login (incluyendo el control de intentosFallidos y bloqueadoHasta), endpoint /login y Swagger.
+
+_____________________________________________________________________
+Paso 1: Capa de Repositorios (com.sena.practica03.respositoryes)
+
+Nota: importante en entidad UsuarioAuth: el atributo de usuario se llama user (mapeado a la columna username), y Rol tiene id de tipo Byte y el campo nombre. Por eso los métodos derivados de Spring Data JPA deben respetar esos nombres exactos
+
+1. RolRepository.java
+2. UsuarioAuthRepository.java
+3. UsuarioAuthRolRepository.java
+
+_____________________________________________________________________
+Paso 2: Manejo de Excepciones (com.sena.practica03.exceptions).
+Esta capa es importante determinar antes de construir la seguridad y los servicios, porque garantiza que cualquier fallo (credenciales incorrectas, cuenta bloqueada/deshabilitada, token vencido o errores de validación) devuelva siempre un JSON limpio y estructurado en lugar de trazas HTML por defecto.
+
+
+exceptions/
+Continauando con la estructura de paquetes que se maneja, crearemos las siguientes 5 clases dentro de com.sena.practica03.exceptions:
+
+

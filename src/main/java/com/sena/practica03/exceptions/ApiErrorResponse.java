@@ -8,6 +8,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /*
  * Clase que representa la respuesta de error de la API.
@@ -15,8 +17,11 @@ import lombok.Getter;
  * cuando ocurra una excepción en la API.
  */
 @Getter
+@Setter
 @Builder
 @AllArgsConstructor
+@NoArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 /*
  * No necesitamos @Setter, puesto que una vez construida la respuesta de error
  * no necesitamos modificarla.
@@ -30,6 +35,5 @@ public class ApiErrorResponse {
     private String path;
 
     // Colección de errores asociados a los campos
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private Map<String, String> errores;
 }

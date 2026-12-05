@@ -83,18 +83,43 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!--dependencia
+		<!-- Documentación de API REST con Swagger y OpenAPI -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+		</dependency>
+
+		<!--dependencias
 		para la seguridad de la aplicación-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
-		<!-- Documentación de API REST con Swagger y OpenAPI -->
+		<!-- Dependencias para la generación y validación de tokens JWT (JJWT) -->
+		<!-- 1. Interfaz pública (API) para construir y leer tokens -->
 		<dependency>
-			<groupId>org.springdoc</groupId>
-			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>3.2.1</version>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.12.6</version>
+		</dependency>
+
+		<!-- 2. Implementación interna de firma criptográfica y algoritmos (solo en tiempo de
+		ejecución) -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- 3. Serialización y deserialización JSON de los claims del token usando Jackson -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
 		</dependency>
 
 	</dependencies>
