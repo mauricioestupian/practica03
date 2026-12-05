@@ -123,7 +123,7 @@ Es importante diferenciar los códigos HTTP:
 - 500 Internal Server Error: ocurrió un fallo interno de la aplicación.
 
 exceptions/
-Continauando con la estructura de paquetes que se maneja, crearemos las siguientes 5 clases dentro de com.sena.practica03.exceptions:
+Continuando con la estructura de paquetes que se maneja, crearemos las siguientes 5 clases dentro de com.sena.practica03.exceptions:
 
 Por ahora, solamente modificaremos GlobalExceptionHandler.java.
 
@@ -183,7 +183,7 @@ com.sena.practica03/
     ├── JwtAuthenticationEntryPoint.java
     └── JwtAccessDeniedHandler.java
 
-revision y modificar dtos :
+revisar y modificar dtos :
 No necesitamos crear un Mapper para estos DTO, porque la respuesta se construirá a :partir de diferentes componentes de autenticación y no directamente de una única entidad.
 
 DetallesUsuarioService.java:
@@ -249,6 +249,8 @@ Test-Path Env:JWT_SECRET
 
 Resultado esperado
 True
+
+NOTA: es necesario cerrar y abrir nuevamente el editor (visual studio code) para que cargue las variables de entorno
 _____________________________________________________________________
 
 revisar : application.properties
@@ -260,13 +262,107 @@ obtenerClave()		Private		Construir la clave criptográfica desde Base64.
 generarToken()		Public		Generar y firmar un JWT.
 obtenerClaims()		Private		Verificar la firma y recuperar el contenido.
 extraerUsuario()	Public		Recuperar el identificador del usuario.
-extraerEmision()	Public		Recuperar la fecha de generación.
-extraerExpiracion()	Public		Recuperar la fecha de vencimiento.
-tokenExpirado()		Private		Comprobar la vigencia temporal.
+extraerEmision()	Public		Recuperar la fecha de generación token.
+extraerExpiracion()	Public		Recuperar la fecha de vencimiento token.
+tokenExpirado()		Private		Comprobar la vigencia temporal token.
 validarToken()		Public		Validar la firma, identidad y vigencia.
 
+***************************************************************************************************
 
+manejo de excepciones de seguridad
+Antes de implementar JwtFilter, se reuqiren dos clases fundamentales:
+Clase							Código HTTP			Responsabilidad
+JwtAuthenticationEntryPoint		401 Unauthorized	Gestionar solicitudes sin autenticación válida.
+JwtAccessDeniedHandler			403 Forbidden		Gestionar solicitudes de usuarios autenticados que no tienen los permisos necesarios.
 
+Es importante implementar estas clases porque las excepciones que se producen en la cadena de filtros de Spring Security no llegan automáticamente a nuestro GlobalExceptionHandler.
 
+No es necesario crear otro DTO para las excepciones de seguridad, puesto que ya contamos con ApiErrorResponse.
 
+***********************************************************************************
+JwtAuthenticationEntryPoint.java
+Su responsabilidad será gestionar las solicitudes que no cuentan con una autenticación válida.
+
+**Revisar JwtAuthenticationEntryPoint.java :
+
+Vamos a reutilizar nuestra clase ApiErrorResponse, manteniendo el mismo formato JSON que definimos anteriormente en GlobalExceptionHandler.
+
+**JwtAccessDeniedHandler.java:
+encargado de gestionar las solicitudes de usuarios que se encuentran autenticados, pero no tienen los roles o permisos necesarios para acceder a un recurso.
+
+Al igual que en JwtAuthenticationEntryPoint, reutilizaremos nuestra clase ApiErrorResponse
+
+** JwtFilter.java
 JwtFilter accederá indirectamente a los datos mediante DetallesUsuarioService, mientras que JwtService solamente tendrá responsabilidades criptográficas relacionadas con el token.
+
+Responsabilidades de JwtFilter
+Nuestro filtro deberá realizar las siguientes operaciones:
+1. Interceptar la solicitud HTTP.
+2. Recuperar el encabezado Authorization.
+3. Extraer el token Bearer.
+4. Recuperar el nombre de usuario desde el JWT.
+5. Consultar el usuario y sus roles activos.
+6. Validar el token.
+7. Verificar si la cuenta está habilitada y no se encuentra bloqueada.
+8. Establecer la autenticación en SecurityContextHolder.
+9. Permitir que la solicitud continúe por la cadena de filtros.
+10. Gestionar los errores de autenticación mediante JwtAuthenticationEntryPoint.
+
+*********************************
+** SecurityConfig.java:
+ clase encargada de integrar todos los componentes de seguridad que se han desarrollado hasta el momento.
+
+ En esta clase se definen las reglas de autenticación y autorización del sistema veterinario, los permisos de acceso según los roles, la configuración CORS para React y el funcionamiento de nuestra API REST mediante JWT.
+
+1. Responsabilidades de SecurityConfig
+Responsabilidad						Componente utilizado
+Configurar la cadena de seguridad	SecurityFilterChain
+Autenticar usuarios					AuthenticationManager
+Consultar usuarios 					registrados	DetallesUsuarioService
+Verificar contraseñas				PasswordEncoder
+Procesar tokens JWT					JwtFilter
+Gestionar errores HTTP 401			JwtAuthenticationEntryPoint
+Gestionar errores HTTP 403			JwtAccessDeniedHandler
+Permitir solicitudes desde React	CorsConfigurationSource
+Establecer permisos por roles		authorizeHttpRequests()
+Evitar sesiones HTTP				SessionCreationPolicy.STATELESS
+
+==============================================================
+
+Paso 4: Servicio, Controlador y OpenAPI 
+Comenzamos definiendo el contrato de nuestro servicio, tal como lo hemos hecho con ClienteServices y TrabajadorServices.
+
+Reglas de negocio para la autenticación
+
+Teniendo en cuenta nuestro modelo UsuarioAuth, implementaremos las siguientes reglas:
+Regla	Descripción
+RN01	El usuario debe estar registrado en la base de datos.
+RN02	La contraseña debe coincidir con el hash almacenado.
+RN03	La cuenta debe encontrarse habilitada.
+RN04	El usuario dispone de cinco intentos fallidos antes del bloqueo.
+RN05	Después del quinto intento fallido, la cuenta se bloqueará temporalmente.
+RN06	El bloqueo tendrá inicialmente una duración de 15 minutos, configurable.
+RN07	Una autenticación exitosa reiniciará el contador de intentos fallidos.
+RN08	Una vez finalizado el bloqueo, el usuario dispondrá nuevamente de cinco intentos.
+RN09	Solamente se tendrán en cuenta los roles activos.
+RN10	El JWT se generará únicamente después de una autenticación exitosa.
+
+
+Capa de services: (interface)
+*AuthService.java
+Este servicio tendrá como responsabilidad coordinar el proceso de autenticación y retornar la información que necesita nuestro frontend.
+
+*IntentosLoginService.java
+Definiremos una segunda interfaz encargada exclusivamente de administrar los intentos de autenticación.
+
+Capa de servicesImplement: (clase)
+*IntentosLoginServiceImpl.java
+verifica intentos, y estado de la cuenta
+
+*AuthServiceImpl.java
+
+
+**********************************
+
+*AuthController.java
+El controlador no debe verificar contraseñas, consultar directamente los repositorios, generar tokens ni gestionar los intentos fallidos. Estas responsabilidades ya están distribuidas en nuestros servicios.
