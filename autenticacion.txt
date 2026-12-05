@@ -183,18 +183,87 @@ com.sena.practica03/
     ├── JwtAuthenticationEntryPoint.java
     └── JwtAccessDeniedHandler.java
 
-revision y modificar dtos 
-No necesitamos crear un Mapper para estos DTO, porque la respuesta se construirá a partir de diferentes componentes de autenticación y no directamente de una única entidad.
+revision y modificar dtos :
+No necesitamos crear un Mapper para estos DTO, porque la respuesta se construirá a :partir de diferentes componentes de autenticación y no directamente de una única entidad.
 
-DetallesUsuarioService.java
+DetallesUsuarioService.java:
 Esta será nuestra primera clase del paquete security.
 Su responsabilidad es establecer la comunicación entre nuestro modelo de autenticación y Spring Security.
 
+JwtService.java:
+Esta clase tendrá exclusivamente la responsabilidad de gestionar los tokens JWT. No realizará consultas a la base de datos, no verificará contraseñas ni determinará los permisos de los usuarios.
 
+Responsabilidades de JwtService
+Método				Responsabilidad
+obtenerClave()		Obtener la clave criptográfica utilizada para firmar y verificar los tokens.
+generarToken()		Generar un JWT firmado.
+obtenerClaims()		Verificar el token y recuperar su contenido.
+extraerUsuario()	Obtener el nombre de usuario del token.
+extraerExpiracion()	Obtener la fecha de expiración.
+tokenExpirado()		Comprobar la fecha de vencimiento de un token válido.
+validarToken()		Comprobar la validez del token y su correspondencia con el usuario.
 
+Los atributos del contenido se denominan Claims.
+Claim					Significado
+sub	Subject: 			identifica al usuario.
+iat	Issued At: 			fecha de generación.
+exp	Expiration Time: 	fecha de expiración.
+iss	Issuer: 			emisor del token (opcional).
+jti	JWT ID: 			identificador único del token (opcional).
+aud	Audience: 			destinatario del token (opcional).
 
+Para la primera implementación se utilizaran sub, iat y exp.
 
+No se incluyen nombres, apellidos, contraseñas ni roles dentro del JWT. Los datos del perfil se entregarán mediante LoginResponseDto y las autoridades se consultarán desde la base de datos mediante DetallesUsuarioService.
+--------------------------------
+Configuración de las propiedades
+--------------------------------
+Utilizaremos una clave aleatoria de 256 bits codificada en Base64, almacenada en una variable de entorno.
 
+Ejecutar desde powerShell: 
+_____________________________________________________________________
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$clave = [Convert]::ToBase64String($bytes)
+$rng.Dispose()
+[Environment]::SetEnvironmentVariable("JWT_SECRET", $clave, "User")
+_____________________________________________________________________
+
+Desde PowerShell es posible consultar su valor mediante:
+[Environment]::GetEnvironmentVariable("JWT_SECRET", "User")
+
+Importante verificar su existencia sin revelar su contenido:
+[bool][Environment]::GetEnvironmentVariable("JWT_SECRET", "User")
+Resultado esperado
+True
+
+variable de entorno en Windows:
+Para almacenar la clave de manera persistente para usuario de Windows, ejecutar en la misma terminal:
+
+$env:JWT_SECRET = $clave
+
+comprobar que la variable existe sin mostrar su contenido:
+
+Test-Path Env:JWT_SECRET
+
+Resultado esperado
+True
+_____________________________________________________________________
+
+revisar : application.properties
+
+security/JwtService.java
+Responsabilidad de cada método
+Método				Acceso		Responsabilidad
+obtenerClave()		Private		Construir la clave criptográfica desde Base64.
+generarToken()		Public		Generar y firmar un JWT.
+obtenerClaims()		Private		Verificar la firma y recuperar el contenido.
+extraerUsuario()	Public		Recuperar el identificador del usuario.
+extraerEmision()	Public		Recuperar la fecha de generación.
+extraerExpiracion()	Public		Recuperar la fecha de vencimiento.
+tokenExpirado()		Private		Comprobar la vigencia temporal.
+validarToken()		Public		Validar la firma, identidad y vigencia.
 
 
 
