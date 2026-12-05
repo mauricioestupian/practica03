@@ -5,6 +5,17 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+// Excepciones de autorización
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AccountExpiredException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+// Excepciones de autenticación
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+// Usuario no encontrado durante la autenticación
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -14,7 +25,10 @@ import com.sena.practica03.exceptions.CustomExceptions.ValidacionMultipleExcepti
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+// Registro de errores internos
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -123,7 +137,116 @@ public class GlobalExceptionHandler {
         }
 
         // ==================================================
-        // 4. MÉTODO REUTILIZABLE PARA CONSTRUIR RESPUESTAS
+        // 4. EXCEPCIONES DE AUTENTICACIÓN Y AUTORIZACIÓN
+        // ==================================================
+
+        // 4.1. Credenciales incorrectas o usuario inexistente
+        // internamente spring security transforma UsernameNotFoundException en
+        // BadCredentialsException, cuando utiliza DaoAuthenticationProvider de manera
+        // predeterminada, por eso se manejan ambas excepciones en el mismo método.
+        // La finalidad es evitar que un atacante pueda determinar si un nombre de
+        // usuario existe o no en el sistema, ya que la respuesta será la misma para
+        // ambos casos.
+        @ExceptionHandler({
+                        BadCredentialsException.class,
+                        UsernameNotFoundException.class
+        })
+        public ResponseEntity<ApiErrorResponse> manejarCredencialesInvalidas(
+                        RuntimeException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.UNAUTHORIZED,
+                                "Credenciales inválidas",
+                                request);
+        }
+
+        // 4.2. Cuenta deshabilitada
+        // si la cuenta de usuario está deshabilitada, se lanza una DisabledException.
+        // Este método maneja esa excepción y devuelve una respuesta con el estado HTTP
+        // 401 (Unauthorized) y un mensaje indicando que las credenciales son inválidas.
+        @ExceptionHandler(DisabledException.class)
+        public ResponseEntity<ApiErrorResponse> manejarCuentaDeshabilitada(
+                        DisabledException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.UNAUTHORIZED,
+                                "Credenciales inválidas",
+                                request);
+        }
+
+        // 4.3. Cuenta bloqueada temporalmente
+        // si la cuenta de usuario está bloqueada temporalmente, se lanza una
+        // LockedException. Este método maneja esa excepción y devuelve una respuesta
+        // con el estado HTTP 401 (Unauthorized) y un mensaje indicando que las
+        // credenciales son inválidas.
+        // esto lo manejaremos posterior con un contador de intentos fallidos y un
+        // tiempo de bloqueo temporal, para evitar ataques de fuerza bruta.
+        @ExceptionHandler(LockedException.class)
+        public ResponseEntity<ApiErrorResponse> manejarCuentaBloqueada(
+                        LockedException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.UNAUTHORIZED,
+                                "Credenciales inválidas",
+                                request);
+        }
+
+        // 4.4. Cuenta o credenciales expiradas
+        // Actualmente nuestro modelo no contempla fechas de expiración de cuentas ni
+        // contraseñas. Por lo tanto, estos manejadores quedan preparados para futuras
+        // ampliaciones y no serán activados por esas reglas hasta que las
+        // implementemos.
+        @ExceptionHandler({
+                        AccountExpiredException.class,
+                        CredentialsExpiredException.class
+        })
+        public ResponseEntity<ApiErrorResponse> manejarCuentaExpirada(
+                        RuntimeException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.UNAUTHORIZED,
+                                "Credenciales inválidas",
+                                request);
+        }
+
+        // 4.5. Usuario autenticado sin permisos suficientes
+        // si un usuario autenticado intenta acceder a un recurso para el cual no tiene
+        // permisos suficientes, se lanza una AccessDeniedException. Este método maneja
+        // esa excepción y devuelve una respuesta con el estado HTTP 403 (Forbidden) y
+        // un mensaje indicando que no tiene permisos para realizar la operación.
+        // ejemplo : un usuario atenticado con ROLE_CLIENTE intenta acceder a un recurso
+        // que requiere ROLE_ADMIN, se lanza AccessDeniedException y se maneja aquí.
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<ApiErrorResponse> manejarAccesoDenegado(
+                        AccessDeniedException ex,
+                        HttpServletRequest request) {
+
+                return construirRespuesta(
+                                HttpStatus.FORBIDDEN,
+                                "No tiene permisos para realizar esta operación",
+                                request);
+        }
+
+        // 4.6. Fallo interno del servicio de autenticación
+        @ExceptionHandler(AuthenticationServiceException.class)
+        public ResponseEntity<ApiErrorResponse> manejarErrorAutenticacion(
+                        AuthenticationServiceException ex,
+                        HttpServletRequest request) {
+
+                log.error("Error interno durante la autenticación", ex);
+
+                return construirRespuesta(
+                                HttpStatus.INTERNAL_SERVER_ERROR,
+                                "No fue posible completar la autenticación",
+                                request);
+        }
+
+        // ==================================================
+        // 5. MÉTODO REUTILIZABLE PARA CONSTRUIR RESPUESTAS
         // ==================================================
 
         // Método reutilizable para construir respuestas

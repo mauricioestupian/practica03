@@ -102,8 +102,77 @@ _____________________________________________________________________
 Paso 2: Manejo de Excepciones (com.sena.practica03.exceptions).
 Esta capa es importante determinar antes de construir la seguridad y los servicios, porque garantiza que cualquier fallo (credenciales incorrectas, cuenta bloqueada/deshabilitada, token vencido o errores de validación) devuelva siempre un JSON limpio y estructurado en lugar de trazas HTML por defecto.
 
+Para esta etapa utilizaremos principalmente las excepciones propias de Spring Security, evitando crear clases personalizadas cuando el framework ya proporciona una solución.
+
+Excepciones que utilizaremos
+Excepción						Situación						HTTP
+BadCredentialsException			Credenciales incorrectas.		401
+UsernameNotFoundException		Usuario inexistente.			401
+DisabledException				Cuenta deshabilitada.			401
+LockedException					Cuenta bloqueada temporalmente.	401
+AccountExpiredException			Cuenta expirada.				401
+CredentialsExpiredException		Credenciales expiradas.			401
+AccessDeniedException			Permisos insuficientes para un usuario autenticado.	403
+ExpiredJwtException				Token expirado.					401
+JwtException					Token inválido.					401
+AuthenticationServiceException	Fallo interno del servicio de autenticación.	500
+
+Es importante diferenciar los códigos HTTP:
+- 401 Unauthorized: no se dispone de una autenticación válida.
+- 403 Forbidden: el usuario está autenticado, pero no tiene permisos suficientes.
+- 500 Internal Server Error: ocurrió un fallo interno de la aplicación.
 
 exceptions/
 Continauando con la estructura de paquetes que se maneja, crearemos las siguientes 5 clases dentro de com.sena.practica03.exceptions:
 
+Por ahora, solamente modificaremos GlobalExceptionHandler.java.
 
+Importaciones necesarias
+Agregaremos las siguientes importaciones relacionadas con Spring Security:
+
+// Excepciones de autenticación
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.AccountExpiredException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+
+// Usuario no encontrado durante la autenticación
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
+// Excepciones de autorización
+import org.springframework.security.access.AccessDeniedException;
+
+// Registro de errores internos
+import lombok.extern.slf4j.Slf4j;
+
+una vez implementadas las excepciones ejecutar 
+
+mvn clean compile
+debemos obtener al final 
+
+[INFO] BUILD SUCCESS
+
+Comprobar que las excepciones anteriores continúan funcionando correctamente.
+Prueba											Resultado esperado
+Consultar cliente inexistente					404
+Recurso duplicado mediante excepción individual	409
+Registro con múltiples errores					422
+Solicitud inválida controlada					400
+Login con credenciales incorrectas				401, cuando implementemos el login
+Acceso sin permisos								403, cuando configuremos la autorización
+
+=======================
+
+
+
+
+
+
+
+
+
+
+
+JwtFilter accederá indirectamente a los datos mediante DetallesUsuarioService, mientras que JwtService solamente tendrá responsabilidades criptográficas relacionadas con el token.
